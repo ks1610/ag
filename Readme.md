@@ -1,12 +1,19 @@
  
 # Autonomous Wheeled Humanoid Delivery Robot
 
+ 
 <p align="center">
-  <strong>ROS 2 Jazzy | Nav2 | LiDAR | YOLOv8 | Arduino | Raspberry Pi 4</strong>
+  <img src="https://img.shields.io/badge/ROS_2-Jazzy-22314E?style=for-the-badge&logo=ros&logoColor=white" />
+  <img src="https://img.shields.io/badge/Nav2-Navigation-3B82F6?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/LiDAR-LD14-E67E22?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/YOLOv8-Computer_Vision-8A2BE2?style=for-the-badge" />
+  <img src="https://img.shields.io/badge/Arduino-Firmware-00979D?style=for-the-badge&logo=arduino&logoColor=white" />
+  <img src="https://img.shields.io/badge/Raspberry_Pi-4-C51A4A?style=for-the-badge&logo=raspberrypi&logoColor=white" />
 </p>
 
 An autonomous wheeled humanoid robot designed for navigation, object recognition, and pick-and-place delivery tasks. The project supports both Gazebo Harmonic simulation and real-world operation using a Raspberry Pi 4 and an Arduino-based motor and actuator control system.
 
+![Robot](report/asset/robot.png)
 ---
 
 ## Table of Contents
@@ -212,73 +219,72 @@ The mission currently uses predefined map coordinates and movement parameters. C
 
 ```text
 ag/
-├── cad/                            # CAD design files
-├── curcuit/                        # Electrical circuit designs
-├── maps/                           # Saved real-robot maps
 │
-├── model/                          # YOLOv8 and computer vision resources
-│   ├── best.pt
-│   ├── yolov8n.pt
-│   ├── predict_webcam.py
-│   ├── train.py
-│   ├── qrgenerator.py
-│   ├── qr.png
-│   └── results.png
+├── cad/
+├── curcuit/
+├── maps/
+│
+├── model/
 │
 ├── program/
 │   ├── device/
-│   │   ├── dongcodencoder/         # Motor and encoder test programs
-│   │   └── servo/                  # Servo test programs
+│   │   ├── arduino1test/
+│   │   ├── communication/
+│   │   ├── dongcodc/
+│   │   ├── dongcodcencoder/
+│   │   ├── pcamodule/
+│   │   ├── servo/
+│   │   ├── steppermotor/
+│   │   └── testsignal.py
 │   │
 │   └── main/
-│       ├── arduino1.ino            # Arduino 1 firmware
-│       └── arduino2.ino            # Arduino 2 firmware
+│       ├── arduino1/
+│       └── arduino2/
+│
+├── report/
 │
 ├── src/
-│   └── fullrobotassem/
-│       ├── bluetooth_robot_kit/     # Bluetooth setup scripts
-│       │
-│       ├── config/
-│       │   ├── bridge.yaml
-│       │   ├── joint_names_fullrobotassem.yaml
-│       │   ├── mapper_params_online_async.yaml
-│       │   ├── nav2_params.yaml
-│       │   └── nav2_real_params.yaml
-│       │
-│       ├── launch/
-│       │   ├── display.launch.py
-│       │   ├── gazebo.launch.py
-│       │   ├── mapping.launch.py
-│       │   ├── mapping_all.launch.py
-│       │   ├── real_mapping.launch.py
-│       │   ├── nav2_auto.launch.py
-│       │   ├── nav2_real.launch.py
-│       │   ├── navigation_real.launch.py
-│       │   ├── maze_navigation.launch.py
-│       │   ├── pick_and_place.launch.py
-│       │   └── auto_pick_place.launch.py
-│       │
-│       ├── maps/
-│       │   ├── maze2_map.pgm
-│       │   ├── maze2_map.yaml
-│       │   └── my_map.yaml
-│       │
-│       ├── meshes/                 # Robot STL meshes
-│       ├── scripts/
-│       │   ├── bluetooth_teleop.py
-│       │   ├── goal_validator.py
-│       │   ├── pick_place_mission.py
-│       │   └── upper_body_panel.py
-│       │
-│       ├── urdf/
-│       │   ├── fullrobotassem.urdf
-│       │   ├── cardboard_box.urdf
-│       │   ├── cardboard_box.sdf
-│       │   └── qr.png
-│       │
-│       ├── worlds/                 # Gazebo worlds
-│       ├── CMakeLists.txt
-│       └── package.xml
+│   │
+│   ├── fullrobotassem/
+│   │   ├── bluetooth_robot_kit/
+│   │   ├── config/
+│   │   ├── launch/
+│   │   │   ├── auto_pick_place.launch.py
+│   │   │   ├── auto_pick_real.launch.py
+│   │   │   ├── display.launch
+│   │   │   ├── display.launch.py
+│   │   │   ├── gazebo.launch
+│   │   │   ├── gazebo.launch.py
+│   │   │   ├── mapping.launch.py
+│   │   │   ├── mapping_all.launch.py
+│   │   │   ├── maze_navigation.launch.py
+│   │   │   ├── nav2_auto.launch.py
+│   │   │   ├── nav2_real.launch.py
+│   │   │   ├── navigation_real.launch.py
+│   │   │   ├── pick_and_place.launch.py
+│   │   │   └── real_mapping.launch.py
+│   │   │
+│   │   ├── maps/
+│   │   ├── meshes/
+│   │   ├── scripts/
+│   │   ├── textures/
+│   │   ├── urdf/
+│   │   ├── worlds/
+│   │   ├── .gitignore
+│   │   ├── CMakeLists.txt
+│   │   ├── export.log
+│   │   └── package.xml
+│   │
+│   └── robot_hardware/
+│       ├── resource/
+│       ├── robot_hardware/
+│       │   ├── serial_bridge.py
+│       │   ├── serial_bridge.py.bak
+│       │   └── __init__.py
+│       ├── test/
+│       ├── package.xml
+│       ├── setup.cfg
+│       └── setup.py
 │
 ├── .gitignore
 ├── CardboardBox.v1i.yolov8.zip
