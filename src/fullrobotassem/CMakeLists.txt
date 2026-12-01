@@ -30,6 +30,7 @@ install(
     scripts/upper_body_panel.py
     scripts/box_picker_node.py
     scripts/request_pick.py
+    scripts/pick_place_mission.py
   DESTINATION lib/${PROJECT_NAME}
 )
 
