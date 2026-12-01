@@ -13,7 +13,9 @@
 
 An autonomous wheeled humanoid robot designed for navigation, object recognition, and pick-and-place delivery tasks. The project supports both Gazebo Harmonic simulation and real-world operation using a Raspberry Pi 4 and an Arduino-based motor and actuator control system.
 
-![Robot](report/asset/robot.png)
+<p align="center">
+  <img src="report/asset/robot.png" alt="Robot" width="600">
+</p>
 ---
 
 ## Table of Contents
