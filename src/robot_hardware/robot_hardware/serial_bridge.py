@@ -1,4 +1,5 @@
 import math
+import re
 import time
 
 import serial
@@ -7,11 +8,21 @@ import rclpy
 from rclpy.node import Node
 from geometry_msgs.msg import Twist, TransformStamped
 from nav_msgs.msg import Odometry
+from std_msgs.msg import Int32, String
 from tf2_ros import TransformBroadcaster
 
 
 def normalize_angle(angle):
     return math.atan2(math.sin(angle), math.cos(angle))
+
+
+# ROS word -> single-line command understood by arduino1_master.ino
+GRIPPER_COMMANDS = {
+    'pick': 'P',
+    'release': 'R',
+    'home': 'H',
+    'abort': 'X',
+}
 
 
 class SerialBridge(Node):
@@ -50,6 +61,11 @@ class SerialBridge(Node):
         self.declare_parameter('odom_frame', 'odom')
         self.declare_parameter('base_frame', 'base_footprint')
         self.declare_parameter('odom_topic', '/odom')
+
+        # Gripper (servos + DC motor on Arduino 1)
+        self.declare_parameter('gripper_command_topic', '/gripper/command')
+        self.declare_parameter('gripper_status_topic', '/gripper/status')
+        self.declare_parameter('gripper_state_topic', '/gripper/state')
 
         # Read parameters (all declared above)
         self.serial_port = self.get_parameter('serial_port').value
@@ -141,6 +157,20 @@ class SerialBridge(Node):
         )
 
         self.odom_pub = self.create_publisher(Odometry, self.odom_topic, 10)
+
+        # Gripper interface:
+        #   /gripper/command (String): pick | release | home | abort | servo <0-3> <deg>
+        #   /gripper/status  (String): events from Arduino 1, e.g. PICK_DONE
+        #   /gripper/state   (Int32):  0 idle 1 picking 2 releasing 3 homing
+        #                              4 pick done 5 release done 6 home done 7 aborted
+        self.gripper_state = None
+        self.gripper_status_pub = self.create_publisher(
+            String, self.get_parameter('gripper_status_topic').value, 10)
+        self.gripper_state_pub = self.create_publisher(
+            Int32, self.get_parameter('gripper_state_topic').value, 10)
+        self.create_subscription(
+            String, self.get_parameter('gripper_command_topic').value,
+            self.gripper_command_callback, 10)
         self.tf_broadcaster = TransformBroadcaster(self)
 
         # Send commands at 20 Hz.
@@ -158,6 +188,22 @@ class SerialBridge(Node):
             min(self.max_angular, msg.angular.z)
         )
         self.last_command_time = time.monotonic()
+
+    def gripper_command_callback(self, msg):
+        text = msg.data.strip().lower()
+        line = GRIPPER_COMMANDS.get(text)
+        if line is None:
+            match = re.fullmatch(r'servo\s+([0-3])\s+(\d{1,3})', text)
+            if match and int(match.group(2)) <= 180:
+                line = f'G {match.group(1)} {match.group(2)}'
+        if line is None:
+            self.get_logger().warn(f'Unknown gripper command: {msg.data!r}')
+            return
+        try:
+            self.serial.write((line + '\n').encode('ascii'))
+            self.get_logger().info(f'Gripper command {text!r} -> Arduino 1: {line}')
+        except serial.SerialException as error:
+            self.get_logger().error(f'Gripper command failed: {error}')
 
     def shape_command(self, linear, angular):
         """Apply speed reduction, left/right balance and deadband lift."""
@@ -242,6 +288,13 @@ class SerialBridge(Node):
 
                 self.get_logger().debug(f'RX Arduino 1: {line}')
 
+                if line.startswith('A '):
+                    self.handle_gripper_event(line[2:].strip())
+                    continue
+                if line.startswith('!!'):
+                    self.get_logger().warn(f'Arduino 1: {line}')
+                    continue
+
                 telemetry = self.parse_telemetry(line)
                 if telemetry is not None:
                     self.handle_telemetry(telemetry)
@@ -266,7 +319,16 @@ class SerialBridge(Node):
         except ValueError:
             return None
 
+    def handle_gripper_event(self, event):
+        self.get_logger().info(f'Gripper event: {event}')
+        self.gripper_status_pub.publish(String(data=event))
+
     def handle_telemetry(self, t):
+        state = t['lift_state']
+        if state != self.gripper_state:
+            self.gripper_state = state
+            self.gripper_state_pub.publish(Int32(data=state))
+
         self.total_left += t['left']
         self.total_right += t['right']
 
