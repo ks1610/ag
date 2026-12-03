@@ -53,26 +53,26 @@
 
 // ---------- Servo 0 ----------
 #define SERVO_0_CHANNEL 0
-#define ANGLE_HOME_0    0
-#define ANGLE_FIRST_0   0
-#define ANGLE_SECOND_0  0
+#define ANGLE_HOME_0    -90
+#define ANGLE_FIRST_0   -40
+#define ANGLE_SECOND_0  -90
 
 // ---------- Servo 1 ----------
 #define SERVO_1_CHANNEL 1
-#define ANGLE_HOME_1    0
-#define ANGLE_FIRST_1   0
-#define ANGLE_SECOND_1  0
+#define ANGLE_HOME_1    -50
+#define ANGLE_FIRST_1   -50
+#define ANGLE_SECOND_1  -50
 
 // ---------- Servo 2 ----------
 #define SERVO_2_CHANNEL 2
-#define ANGLE_HOME_2    0
-#define ANGLE_FIRST_2   0
-#define ANGLE_SECOND_2  0
+#define ANGLE_HOME_2    40
+#define ANGLE_FIRST_2   40
+#define ANGLE_SECOND_2  40
 
 // ---------- Servo 3 ----------
 #define SERVO_3_CHANNEL 3
 #define ANGLE_HOME_3    0
-#define ANGLE_FIRST_3   0
+#define ANGLE_FIRST_3   -60
 #define ANGLE_SECOND_3  0
 
 Adafruit_PWMServoDriver pca = Adafruit_PWMServoDriver(PCA_ADDRESS);
