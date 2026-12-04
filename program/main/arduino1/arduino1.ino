@@ -1023,7 +1023,6 @@ void loop() {
         F("!! UART link timeout -> forcing wheel stop")
       );
     }
-
     cachedLeftMMs = 0;
     cachedRightMMs = 0;
   }
@@ -1033,12 +1032,10 @@ void loop() {
   // -------------------------------------------------
 
   if (now - lastI2cResendMs >= I2C_RESEND_PERIOD_MS) {
-
     i2cSendVelocity(
       cachedLeftMMs,
       cachedRightMMs
     );
-
     lastI2cResendMs = now;
   }
 
