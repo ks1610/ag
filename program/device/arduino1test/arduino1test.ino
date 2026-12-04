@@ -86,7 +86,7 @@ static const bool SERVO_INVERT[NUM_SERVOS] = {
 
 // Logical HOME angles: -90 to +90
 static const int SERVO_HOME[NUM_SERVOS] = {
-  -90, -10, 0, 0
+  -90, 80, -90, 0
 };
 
 static const unsigned long POWER_SETTLE_MS = 500;
@@ -116,6 +116,7 @@ static const unsigned long LIMIT_TIMEOUT_MS = 20000;
 // --------------------- TIMING ---------------------
 
 static const unsigned long REVERSE_TIME_MS = 8000;
+static const unsigned long FIRST_FORWARD_TIME_MS = 9000;
 static const unsigned long FINAL_FORWARD_TIME_MS = 8000;
 
 static const unsigned long MOTOR_STOP_DELAY_MS = 100;
@@ -168,8 +169,8 @@ static const Step PICK_SEQ[] = {
   // 6. Servo 0 = -10, Servo 3 = -80
   { STEP_SERVO, {-10, KEEP, KEEP, -80}, 0 },
 
-  // 7. Motor forward for 8 seconds
-  { STEP_DC_FWD, NO_SERVO_CHANGE, FINAL_FORWARD_TIME_MS },
+  // 7. Motor forward for 9 seconds
+  { STEP_DC_FWD, NO_SERVO_CHANGE, FIRST_FORWARD_TIME_MS },
 
   { STEP_END, NO_SERVO_CHANGE, 0 }
 };
@@ -207,7 +208,7 @@ static const Step RELEASE_SEQ[] = {
 
 static const Step HOME_SEQ[] = {
 
-  { STEP_SERVO, {-90, -10, 0, 0}, 0 },
+  { STEP_SERVO, {-90, 80, -90, 0}, 0 },
 
   { STEP_END, NO_SERVO_CHANGE, 0 }
 };
@@ -384,7 +385,7 @@ void servoUpdate() {
 
 bool limitSwitchPressed() {
 
-  if (digitalRead(LIMIT_PIN) == HIGH) {
+  if (digitalRead(LIMIT_PIN) != HIGH) {
 
     if (!limitDebouncing) {
       limitDebouncing = true;
