@@ -9,7 +9,7 @@ from ultralytics import YOLO
 
 MODEL_PATH = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser('~/ag/model/best.pt')
 CAM_INDEX = int(os.environ.get('CAM', '0'))
-CONF = 0.8
+CONF = 0.2
 IMGSZ = 320
 WIDTH, HEIGHT = 640, 480
 
