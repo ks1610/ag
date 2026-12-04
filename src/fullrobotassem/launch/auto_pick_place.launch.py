@@ -1,20 +1,15 @@
-
 """
 auto_pick_place.launch.py
 
-Run the pick-and-place mission using an already running
+Run the pick-and-place mission using an already-running
 navigation_real.launch.py.
 
 Usage:
-    ros2 launch fullrobotassem auto_pick_place.launch.py
+  ros2 launch fullrobotassem auto_pick_place.launch.py
 
 Mission:
-    Position 1
-    -> Forward
-    -> Pick
-    -> Position 2
-    -> Release
-    -> Complete
+  POS1 -> detect box -> center box -> fixed straight approach
+  -> PICK -> POS2 -> RELEASE -> COMPLETE
 """
 
 from launch import LaunchDescription
@@ -26,61 +21,105 @@ from launch_ros.parameter_descriptions import ParameterValue
 
 
 def generate_launch_description():
+    package_name = "fullrobotassem"
 
-    pkg = 'fullrobotassem'
-
+    # Floating-point mission parameters.
     float_args = [
-        ('pos1_x', '0.1529'),
-        ('pos1_y', '-0.4181'),
-        ('pos1_yaw', '-0.1788'),
+        # POS1 from the new /amcl_pose measurement.
+        ('pos1_x', '0.0006947275'),
+        ('pos1_y', '-0.1643142136'),
+        ('pos1_yaw', '-0.5103701'),
 
-        ('pos2_x', '-0.3700'),
-        ('pos2_y', '-1.2189'),
-        ('pos2_yaw', '0.0146'),
+        # POS2 from the new /amcl_pose measurement.
+        ("pos2_x", "0.0008995270591915902"),
+        ("pos2_y", "-1.4308673145040294"),
+        ("pos2_yaw", "-0.317614"),
 
-        ('forward_distance', '0.5'),
-        ('drive_speed', '0.08'),
+        # Fixed straight approach after visual centering.
+        ("forward_distance", "0.5"),
+        ("drive_speed", "0.08"),
 
-        # Navigation is already running before this launch.
-        ('startup_delay', '0.0'),
+        # navigation_real.launch.py is already running.
+        ("startup_delay", "0.0"),
+
+        # YOLO threshold and centering parameters.
+        ("confidence", "0.8"),
+        ("center_tolerance_px", "25.0"),
+        ("center_kp", "0.5"),
+        ("center_max_w", "0.30"),
+        ("center_timeout", "30.0"),
+        ("detection_timeout", "60.0"),
+        ("camera_turn_sign", "-1.0"),
     ]
 
-    declared = [
-        DeclareLaunchArgument(
-            name,
-            default_value=value
-        )
-        for name, value in float_args
+    int_args = [
+        ("camera_index", "0"),
+        ("camera_width", "640"),
+        ("camera_height", "480"),
+        ("image_size", "320"),
+        ("center_stable_frames", "5"),
     ]
 
-    declared.append(
-        DeclareLaunchArgument(
-            'align_yaw',
-            default_value='true'
-        )
-    )
+    string_args = [
+        ("model_path", "~/ag/model/best.pt"),
+        ("cmd_vel_topic", "/cmd_vel_smoothed"),
+    ]
 
-    mission_params = {
-        name: ParameterValue(
+    bool_args = [
+        ("align_yaw", "true"),
+    ]
+
+    declarations = []
+
+    for name, default_value in float_args:
+        declarations.append(
+            DeclareLaunchArgument(name, default_value=default_value)
+        )
+
+    for name, default_value in int_args:
+        declarations.append(
+            DeclareLaunchArgument(name, default_value=default_value)
+        )
+
+    for name, default_value in string_args:
+        declarations.append(
+            DeclareLaunchArgument(name, default_value=default_value)
+        )
+
+    for name, default_value in bool_args:
+        declarations.append(
+            DeclareLaunchArgument(name, default_value=default_value)
+        )
+
+    parameters = {}
+
+    for name, _ in float_args:
+        parameters[name] = ParameterValue(
             LaunchConfiguration(name),
-            value_type=float
+            value_type=float,
         )
-        for name, _ in float_args
-    }
 
-    mission_params['align_yaw'] = ParameterValue(
-        LaunchConfiguration('align_yaw'),
-        value_type=bool
+    for name, _ in int_args:
+        parameters[name] = ParameterValue(
+            LaunchConfiguration(name),
+            value_type=int,
+        )
+
+    for name, _ in string_args:
+        parameters[name] = LaunchConfiguration(name)
+
+    for name, _ in bool_args:
+        parameters[name] = ParameterValue(
+            LaunchConfiguration(name),
+            value_type=bool,
+        )
+
+    mission_node = Node(
+        package=package_name,
+        executable="pick_place_mission.py",
+        name="pick_place_mission",
+        output="screen",
+        parameters=[parameters],
     )
 
-    mission = Node(
-        package=pkg,
-        executable='pick_place_mission.py',
-        name='pick_place_mission',
-        output='screen',
-        parameters=[mission_params],
-    )
-
-    return LaunchDescription(
-        declared + [mission]
-    )
+    return LaunchDescription(declarations + [mission_node])
