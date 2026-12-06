@@ -1,4 +1,3 @@
-
 /*
  * arduino1_master.ino
  *
@@ -86,7 +85,7 @@ static const bool SERVO_INVERT[NUM_SERVOS] = {
 
 // Logical HOME angles: -90 to +90
 static const int SERVO_HOME[NUM_SERVOS] = {
-  -90, 80, -90, 0
+  -90, 90, -90, 0
 };
 
 static const unsigned long POWER_SETTLE_MS = 500;
@@ -115,9 +114,9 @@ static const unsigned long LIMIT_TIMEOUT_MS = 20000;
 
 // --------------------- TIMING ---------------------
 
-static const unsigned long REVERSE_TIME_MS = 8000;
+static const unsigned long REVERSE_TIME_MS = 9000;
 static const unsigned long FIRST_FORWARD_TIME_MS = 9000;
-static const unsigned long FINAL_FORWARD_TIME_MS = 8000;
+static const unsigned long FINAL_FORWARD_TIME_MS = 6000;
 
 static const unsigned long MOTOR_STOP_DELAY_MS = 100;
 static const unsigned long SERVO_PREPARE_DELAY_MS = 1000;
@@ -130,11 +129,11 @@ enum StepType : uint8_t {
   STEP_SERVO,
   STEP_DC_FWD,
   STEP_DC_REV,
-  STEP_WAIT_LIMIT,
+  STEP_WAIT_LIMIT_LOW,
+  STEP_WAIT_LIMIT_HIGH,
   STEP_DELAY,
   STEP_END
 };
-
 static const int16_t KEEP = -1;
 
 #define NO_SERVO_CHANGE {KEEP, KEEP, KEEP, KEEP}
@@ -150,18 +149,24 @@ struct Step {
 // ---------------------------------------------------------------------
 
 static const Step PICK_SEQ[] = {
-  // 1. Motor forward until limit switch is pressed
-  { STEP_WAIT_LIMIT, NO_SERVO_CHANGE, LIMIT_TIMEOUT_MS },
+  // 1. Motor forward until LIMIT is LOW (tested behavior)
+  { STEP_WAIT_LIMIT_LOW, NO_SERVO_CHANGE, LIMIT_TIMEOUT_MS },
+
   // 2. Stop before reverse
   { STEP_DELAY, NO_SERVO_CHANGE, MOTOR_STOP_DELAY_MS },
+
   // 3. Motor reverse for 8 seconds
   { STEP_DC_REV, NO_SERVO_CHANGE, REVERSE_TIME_MS },
+
   // 4. Wait 1 second
   { STEP_DELAY, NO_SERVO_CHANGE, SERVO_PREPARE_DELAY_MS },
+
   // 5. Servo 1 = -10, Servo 2 = 0
-  { STEP_SERVO, {KEEP, -10, 0, KEEP}, 0 },
+  { STEP_SERVO, {KEEP, -10, -10, KEEP}, 0 },
+
   // 6. Servo 0 = -10, Servo 3 = -80
   { STEP_SERVO, {-10, KEEP, KEEP, -80}, 0 },
+
   // 7. Motor forward for 9 seconds
   { STEP_DC_FWD, NO_SERVO_CHANGE, FIRST_FORWARD_TIME_MS },
 
@@ -173,27 +178,81 @@ static const Step PICK_SEQ[] = {
 // ---------------------------------------------------------------------
 
 static const Step RELEASE_SEQ[] = {
-  // 1. Motor forward until limit switch is pressed
-  { STEP_WAIT_LIMIT, NO_SERVO_CHANGE, LIMIT_TIMEOUT_MS },
+  // 1. Motor forward until LIMIT is HIGH (tested behavior)
+  { STEP_WAIT_LIMIT_HIGH, NO_SERVO_CHANGE, LIMIT_TIMEOUT_MS },
+
   // 2. Stop before reverse
   { STEP_DELAY, NO_SERVO_CHANGE, MOTOR_STOP_DELAY_MS },
+
   // 3. Motor reverse for 8 seconds
   { STEP_DC_REV, NO_SERVO_CHANGE, REVERSE_TIME_MS },
+
   // 4. Wait 1 second
   { STEP_DELAY, NO_SERVO_CHANGE, SERVO_PREPARE_DELAY_MS },
-  // 5. Servo 0 and Servo 3 return HOME
+
+  // 5. Servo 0 and Servo 3 return to their intermediate positions
   { STEP_SERVO, {-90, KEEP, KEEP, 0}, 0 },
+
   // 6. Motor forward for 8 seconds
   { STEP_DC_FWD, NO_SERVO_CHANGE, FINAL_FORWARD_TIME_MS },
 
+  // 7. All servos return to HOME
+  { STEP_SERVO, {-90, 90, -80, 0}, 0 },
+
   { STEP_END, NO_SERVO_CHANGE, 0 }
 };
+
+// // ---------------------------------------------------------------------
+// // PICK SEQUENCE
+// // ---------------------------------------------------------------------
+
+// static const Step PICK_SEQ[] = {
+//   // 1. Motor forward until limit switch is pressed
+//   { STEP_WAIT_LIMIT, NO_SERVO_CHANGE, LIMIT_TIMEOUT_MS },
+//   // 2. Stop before reverse
+//   { STEP_DELAY, NO_SERVO_CHANGE, MOTOR_STOP_DELAY_MS },
+//   // 3. Motor reverse for 8 seconds
+//   { STEP_DC_REV, NO_SERVO_CHANGE, REVERSE_TIME_MS },
+//   // 4. Wait 1 second
+//   { STEP_DELAY, NO_SERVO_CHANGE, SERVO_PREPARE_DELAY_MS },
+//   // 5. Servo 1 = -10, Servo 2 = 0
+//   { STEP_SERVO, {KEEP, -10, 0, KEEP}, 0 },
+//   // 6. Servo 0 = -10, Servo 3 = -80
+//   { STEP_SERVO, {-10, KEEP, KEEP, -80}, 0 },
+//   // 7. Motor forward for 9 seconds
+//   { STEP_DC_FWD, NO_SERVO_CHANGE, FIRST_FORWARD_TIME_MS },
+
+//   { STEP_END, NO_SERVO_CHANGE, 0 }
+// };
+
+// // ---------------------------------------------------------------------
+// // RELEASE SEQUENCE
+// // ---------------------------------------------------------------------
+
+// static const Step RELEASE_SEQ[] = {
+//   // 1. Motor forward until limit switch is pressed
+//   { STEP_WAIT_LIMIT, NO_SERVO_CHANGE, LIMIT_TIMEOUT_MS },
+//   // 2. Stop before reverse
+//   { STEP_DELAY, NO_SERVO_CHANGE, MOTOR_STOP_DELAY_MS },
+//   // 3. Motor reverse for 8 seconds
+//   { STEP_DC_REV, NO_SERVO_CHANGE, REVERSE_TIME_MS },
+//   // 4. Wait 1 second
+//   { STEP_DELAY, NO_SERVO_CHANGE, SERVO_PREPARE_DELAY_MS },
+//   // 5. Servo 0 and Servo 3 return HOME
+//   { STEP_SERVO, {-90, KEEP, KEEP, 0}, 0 },
+//   // 6. Motor forward for 8 seconds
+//   { STEP_DC_FWD, NO_SERVO_CHANGE, FINAL_FORWARD_TIME_MS },
+
+//   { STEP_SERVO, {KEEP, 90, -90, KEEP}, 0 },
+
+//   { STEP_END, NO_SERVO_CHANGE, 0 }
+// };
 
 // ---------------------------------------------------------------------
 // HOME SEQUENCE
 // ---------------------------------------------------------------------
 static const Step HOME_SEQ[] = {
-  { STEP_SERVO, {-90, 80, -90, 0}, 0 },
+  { STEP_SERVO, {-90, 90, -80, 0}, 0 },
   { STEP_END, NO_SERVO_CHANGE, 0 }
 };
 
@@ -352,13 +411,22 @@ void servoUpdate() {
 // LOW = pressed
 // HIGH = not pressed
 // =====================================================================
+// =====================================================================
+// LIMIT SWITCH
+// =====================================================================
 
-bool limitSwitchPressed() {
-  if (digitalRead(LIMIT_PIN) != HIGH) {
+// Check whether the switch has remained at the expected level
+// continuously for LIMIT_DEBOUNCE_MS.
+
+bool limitSwitchLevelStable(uint8_t expectedLevel) {
+
+  if (digitalRead(LIMIT_PIN) == expectedLevel) {
+
     if (!limitDebouncing) {
       limitDebouncing = true;
       limitHighSince = millis();
     }
+
     if (millis() - limitHighSince >= LIMIT_DEBOUNCE_MS) {
       return true;
     }
@@ -367,6 +435,7 @@ bool limitSwitchPressed() {
     limitDebouncing = false;
     limitHighSince = 0;
   }
+
   return false;
 }
 
@@ -530,16 +599,19 @@ void updateTask() {
   // ---------------------------------------------------
   // WAIT FOR LIMIT SWITCH
   // ---------------------------------------------------
-  if (s.type == STEP_WAIT_LIMIT) {
+  if (s.type == STEP_WAIT_LIMIT_LOW ||
+      s.type == STEP_WAIT_LIMIT_HIGH) {
     if (!stepStarted) {
       stepStarted = true;
       stepStartMs = now;
       resetLimitDebounce();
+      // Start motor forward
       dcForward(DC_PWM_FORWARD);
       return;
     }
 
-    if (limitSwitchPressed()) {
+    uint8_t expectedLevel = (s.type == STEP_WAIT_LIMIT_LOW) ? LOW : HIGH;
+    if (limitSwitchLevelStable(expectedLevel)) {
       dcStop();
       resetLimitDebounce();
       stepIdx++;
