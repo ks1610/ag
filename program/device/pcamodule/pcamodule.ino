@@ -65,9 +65,9 @@
 
 // ---------- Servo 2 ----------
 #define SERVO_2_CHANNEL 2
-#define ANGLE_HOME_2    40
-#define ANGLE_FIRST_2   40
-#define ANGLE_SECOND_2  40
+#define ANGLE_HOME_2    -10
+#define ANGLE_FIRST_2   -10
+#define ANGLE_SECOND_2  -10
 
 // ---------- Servo 3 ----------
 #define SERVO_3_CHANNEL 3
