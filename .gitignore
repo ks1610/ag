@@ -4,6 +4,7 @@ report/baocaotuan/
 cad/fullrobot/fulltempver.SLDASM
 cad/fullrobot/upperbody.SLDASM
 cad/linhkien/draft/
+cad/in3d/
 src/fullrobotassem/gen_inertial.py
 src/fullrobotassem/wheel_center.py
 .vscode/
