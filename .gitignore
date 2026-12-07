@@ -14,6 +14,8 @@ src/fullrobotassem/wheel_center.py
 venv/
 /program/device/steppermotor/
 
+CardboardBox.v1i.yolov8.zip
+
 # ROS 2 / Colcon generated files
 build/
 install/
