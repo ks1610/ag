@@ -14,7 +14,7 @@ src/fullrobotassem/wheel_center.py
 /model/venv/
 venv/
 /program/device/steppermotor/
-/report/
+# /report/Bao Cao Do An Tot Nghiep_Trinh Vinh Khanh.docx
 CardboardBox.v1i.yolov8.zip
 
 # ROS 2 / Colcon generated files
