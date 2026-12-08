@@ -293,7 +293,6 @@ ag/\
 │       └── setup.py                            # Python package build and installation configuration\
 │\
 ├── .gitignore                                  # Git rules for excluding generated files and unnecessary resources\
-├── CardboardBox.v1i.yolov8.zip                 # YOLOv8 cardboard box detection dataset\
 └── Readme.md                                   # Project overview, system architecture, installation, and usage instructions\
 
 ```
