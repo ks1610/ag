@@ -220,77 +220,75 @@ The mission currently uses predefined map coordinates and movement parameters. C
 ## 3. Repository Structure
 
 ```text
-ag/
-│
-├── cad/
-├── curcuit/
-├── maps/
-│
-├── model/
-│
-├── program/
-│   ├── device/
-│   │   ├── arduino1test/
-│   │   ├── communication/
-│   │   ├── dongcodc/
-│   │   ├── dongcodcencoder/
-│   │   ├── pcamodule/
-│   │   ├── servo/
-│   │   ├── steppermotor/
-│   │   └── testsignal.py
-│   │
-│   └── main/
-│       ├── arduino1/
-│       └── arduino2/
-│
-├── report/
-│
-├── src/
-│   │
-│   ├── fullrobotassem/
-│   │   ├── bluetooth_robot_kit/
-│   │   ├── config/
-│   │   ├── launch/
-│   │   │   ├── auto_pick_place.launch.py
-│   │   │   ├── auto_pick_real.launch.py
-│   │   │   ├── display.launch
-│   │   │   ├── display.launch.py
-│   │   │   ├── gazebo.launch
-│   │   │   ├── gazebo.launch.py
-│   │   │   ├── mapping.launch.py
-│   │   │   ├── mapping_all.launch.py
-│   │   │   ├── maze_navigation.launch.py
-│   │   │   ├── nav2_auto.launch.py
-│   │   │   ├── nav2_real.launch.py
-│   │   │   ├── navigation_real.launch.py
-│   │   │   ├── pick_and_place.launch.py
-│   │   │   └── real_mapping.launch.py
-│   │   │
-│   │   ├── maps/
-│   │   ├── meshes/
-│   │   ├── scripts/
-│   │   ├── textures/
-│   │   ├── urdf/
-│   │   ├── worlds/
-│   │   ├── .gitignore
-│   │   ├── CMakeLists.txt
-│   │   ├── export.log
-│   │   └── package.xml
-│   │
-│   └── robot_hardware/
-│       ├── resource/
-│       ├── robot_hardware/
-│       │   ├── serial_bridge.py
-│       │   ├── serial_bridge.py.bak
-│       │   └── __init__.py
-│       ├── test/
-│       ├── package.xml
-│       ├── setup.cfg
-│       └── setup.py
-│
-├── .gitignore
-├── CardboardBox.v1i.yolov8.zip
-└── Readme.md
+
+ag/\
+│\
+├── cad/                                        # Mechanical design and 3D CAD models of the robot\
+├── curcuit/                                    # Electronic circuit diagrams and hardware connection designs\
+├── maps/                                       # Occupancy grid maps saved from the real-world environment\
+├── model/                                      # YOLOv8 model weights, training resources, and object detection programs\
+├── program/                                    # Arduino firmware and low-level hardware control programs\
+│   ├── device/                                 # Individual hardware testing programs for actuators and electronic components\
+│   │   ├── arduino1test/                       # Arduino 1 standalone testing programs\
+│   │   ├── communication/                      # Serial and I2C communication testing programs\
+│   │   ├── dongcodc/                           # DC motor control testing programs\
+│   │   ├── dongcodcencoder/                    # DC motor and rotary encoder testing programs\
+│   │   ├── pcamodule/                          # PCA9685 servo driver module testing programs\
+│   │   ├── servo/                              # Servo motor control and position testing programs\
+│   │   ├── steppermotor/                       # Stepper motor control testing programs\
+│   │   └── testsignal.py                       # Signal testing utility\
+│   │\
+│   └── main/                                   # Main firmware for the two Arduino controllers\
+│       ├── arduino1/arduino1.ino               # Master controller for arm servos, lift motor, and Arduino communication\
+│       └── arduino2/arduino2.ino               # Slave controller for differential-drive motors and encoder feedback\
+│\
+├── report/                                     # Project documentation, technical reports, and related assets\
+├── src/                                        # ROS 2 workspace source code\
+│   ├── fullrobotassem/                         # Main ROS 2 package for robot simulation, navigation, and mission control\
+│   │   ├── bluetooth_robot_kit/                # Bluetooth-based robot control application and related resources\
+│   │   ├── config/                             # ROS 2, Nav2, localization, and mapping configuration files\
+│   │   ├── launch/                             # ROS 2 launch files for simulation, hardware, navigation, and missions\
+│   │   │   ├── auto_pick_place.launch.py       # Launches the autonomous pick-and-place mission on the real robot\
+│   │   │   ├── auto_pick_real.launch.py        # Launches the automatic picking task on the real robot\
+│   │   │   ├── display.launch                  # Robot model visualization launch configuration\
+│   │   │   ├── display.launch.py               # Launches robot visualization in RViz\
+│   │   │   ├── gazebo.launch                   # Gazebo simulation launch configuration\
+│   │   │   ├── gazebo.launch.py                # Launches the robot simulation in Gazebo Harmonic\
+│   │   │   ├── mapping.launch.py               # Launches SLAM-based mapping in simulation\
+│   │   │   ├── mapping_all.launch.py           # Launches the complete real-robot mapping system\
+│   │   │   ├── maze_navigation.launch.py       # Launches autonomous navigation in a maze environment\
+│   │   │   ├── nav2_auto.launch.py             # Launches autonomous navigation using Nav2 in simulation\
+│   │   │   ├── nav2_real.launch.py             # Configures and launches Nav2 for real-robot navigation\
+│   │   │   ├── navigation_real.launch.py       # Launches the complete real-robot navigation and hardware interface system\
+│   │   │   ├── pick_and_place.launch.py        # Launches the pick-and-place task in simulation\
+│   │   │   └── real_mapping.launch.py          # Launches mapping on the physical robot\
+│   │   │\
+│   │   ├── maps/                               # Occupancy grid maps and map resources for simulation\
+│   │   ├── meshes/                             # 3D mesh models used to construct the robot and simulation objects\
+│   │   ├── scripts/                            # Python scripts and ROS 2 nodes for navigation, perception, and robot control\
+│   │   ├── textures/                           # Texture and material files for robot and simulation models\
+│   │   ├── urdf/                               # URDF and Xacro files describing robot links, joints, and sensor configurations\
+│   │   ├── worlds/                             # Gazebo world files defining simulation environments and objects\
+│   │   ├── .gitignore                          # Git exclusion rules for the ROS 2 package\
+│   │   ├── CMakeLists.txt                      # CMake build configuration and resource installation rules\
+│   │   ├── export.log                          # Log file generated during resource export or processing\
+│   │   └── package.xml                         # ROS 2 package metadata and dependency declarations\
+│   │\
+│   └── robot_hardware/                         # ROS 2 hardware interface package for Raspberry Pi and Arduino communication\
+│       ├── resource/                           # Ament resource index files for ROS 2 package discovery\
+│       ├── robot_hardware/                     # Python module containing hardware communication and interface implementations\
+│       │   ├── serial_bridge.py                # Serial communication bridge between ROS 2 and Arduino 1\
+│       │   ├── serial_bridge.py.bak            # Backup copy of the serial communication bridge\
+│       │   └── __init__.py                     # Python package initialization file\
+│       ├── test/                               # Unit tests and package testing resources\
+│       ├── package.xml                         # ROS 2 package metadata and dependency declarations\
+│       ├── setup.cfg                           # Python package installation and script configuration\
+│       └── setup.py                            # Python package build and installation configuration\
+│\
+├── .gitignore                                  # Git rules for excluding generated files and unnecessary resources\
+├── CardboardBox.v1i.yolov8.zip                 # YOLOv8 cardboard box detection dataset\
+└── Readme.md                                   # Project overview, system architecture, installation, and usage instructions\
+
 ```
 
 > The tree highlights the main project files. Some generated files, local workspace files, and auxiliary scripts are omitted for readability.
