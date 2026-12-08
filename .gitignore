@@ -34,3 +34,30 @@ frames_2026-11-23_23.22.55.gv
 frames_2026-11-23_23.22.55.pdf
 frames_2026-11-23_23.23.11.gv
 frames_2026-11-23_23.23.11.pdf
+
+
+
+# ==========================================
+# Hardware testing programs
+# ==========================================
+/program/device/
+
+# ==========================================
+# Unused ROS 2 launch files
+# ==========================================
+/src/fullrobotassem/launch/auto_pick_real.launch.py
+/src/fullrobotassem/launch/display.launch
+/src/fullrobotassem/launch/display.launch.py
+/src/fullrobotassem/launch/gazebo.launch
+/src/fullrobotassem/launch/gazebo.launch.py
+/src/fullrobotassem/launch/mapping.launch.py
+/src/fullrobotassem/launch/mapping_all.launch.py
+/src/fullrobotassem/launch/nav2_auto.launch.py
+/src/fullrobotassem/launch/nav2_real.launch.py
+/src/fullrobotassem/launch/real_mapping.launch.py
+
+# ==========================================
+# Unused simulation scripts
+# ==========================================
+/src/fullrobotassem/scripts/mission_node.py
+/src/fullrobotassem/scripts/upper_body_pannel.py
