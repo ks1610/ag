@@ -228,15 +228,6 @@ ag/\
 ├── maps/                                       # Occupancy grid maps saved from the real-world environment\
 ├── model/                                      # YOLOv8 model weights, training resources, and object detection programs\
 ├── program/                                    # Arduino firmware and low-level hardware control programs\
-│   ├── device/                                 # Individual hardware testing programs for actuators and electronic components\
-│   │   ├── arduino1test/                       # Arduino 1 standalone testing programs\
-│   │   ├── communication/                      # Serial and I2C communication testing programs\
-│   │   ├── dongcodc/                           # DC motor control testing programs\
-│   │   ├── dongcodcencoder/                    # DC motor and rotary encoder testing programs\
-│   │   ├── pcamodule/                          # PCA9685 servo driver module testing programs\
-│   │   ├── servo/                              # Servo motor control and position testing programs\
-│   │   ├── steppermotor/                       # Stepper motor control testing programs\
-│   │   └── testsignal.py                       # Signal testing utility\
 │   │\
 │   └── main/                                   # Main firmware for the two Arduino controllers\
 │       ├── arduino1/arduino1.ino               # Master controller for arm servos, lift motor, and Arduino communication\
@@ -249,29 +240,17 @@ ag/\
 │   │   ├── config/                             # ROS 2, Nav2, localization, and mapping configuration files\
 │   │   ├── launch/                             # ROS 2 launch files for simulation, hardware, navigation, and missions\
 │   │   │   ├── auto_pick_place.launch.py       # Launches the autonomous pick-and-place mission on the real robot\
-│   │   │   ├── auto_pick_real.launch.py        # Launches the automatic picking task on the simulator robot\
-│   │   │   ├── display.launch                  # Robot model visualization launch configuration\
-│   │   │   ├── display.launch.py               # Launches robot visualization in RViz\
-│   │   │   ├── gazebo.launch                   # Gazebo simulation launch configuration\
-│   │   │   ├── gazebo.launch.py                # Launches the robot simulation in Gazebo Harmonic\
-│   │   │   ├── mapping.launch.py               # Launches SLAM-based mapping in simulation\
-│   │   │   ├── mapping_all.launch.py           # Launches the complete real-robot mapping system\
 │   │   │   ├── maze_navigation.launch.py       # Launches autonomous navigation in a maze environment\
-│   │   │   ├── nav2_auto.launch.py             # Launches autonomous navigation using Nav2 in simulation\
-│   │   │   ├── nav2_real.launch.py             # Configures and launches Nav2 for real-robot navigation\
 │   │   │   ├── navigation_real.launch.py       # Launches the complete real-robot navigation and hardware interface system\
-│   │   │   ├── pick_and_place.launch.py        # Launches the pick-and-place task in simulation\
-│   │   │   └── real_mapping.launch.py          # Launches mapping on the physical robot\
+│   │   │   └── pick_and_place.launch.py        # Launches the pick-and-place task in simulation\
 │   │   │\
 │   │   ├── maps/                               # Occupancy grid maps and map resources for simulation\
 │   │   ├── meshes/                             # 3D mesh models used to construct the robot and simulation objects\
 │   │   ├── scripts/                            # Python scripts and ROS 2 nodes for navigation, perception, and robot control\       
 │   │   │   ├── bluetooth_teleop.py             # Bridge bluetooth app control
 │   │   │   ├── box_picker_node.py              # Pick reuquest on simmulator
-│   │   │   ├── mission_node.py                 # Position navigate test on simulator
 │   │   │   ├── pick_place_mission.py           # Request pick and place mission for real Robot
 │   │   │   ├── request_pick.py                 # Single pick request on simulator 
-│   │   │   └── upper_body_pannel.py            # Upper body control pannel on simulator
 │   │   │
 │   │   ├── textures/                           # Texture and material files for robot and simulation models\
 │   │   ├── urdf/                               # URDF and Xacro files describing robot links, joints, and sensor configurations\
@@ -331,7 +310,7 @@ ag/\
 | 6 | BTS7960 motor driver | 3 | Two wheel motors and one lift motor |
 | 7 | PCA9685 servo driver | 1 | Arm servo control |
 | 8 | Servo motors | As required | Robot arm movement |
-| 9 | Limit switches | 2 | Upper and lower lift limits |
+| 9 | Limit switches | 1 | Upper lift limits |
 | 10 | USB-to-serial adapter | As required | Serial communication with hardware |
 
 ### 4.2 Arduino 1 (Master) Pin Configuration
@@ -346,7 +325,6 @@ Arduino 1 manages the arm servos, lift motor, and communication with Arduino 2.
 | BTS7960 Lift | RPWM | D5 |
 | BTS7960 Lift | LPWM | D6 |
 | Upper limit switch | OUT | D2 |
-| Lower limit switch | OUT | D3 |
 | Arduino 2 | SDA | A4 (shared I2C bus) |
 | Arduino 2 | SCL | A5 (shared I2C bus) |
 
