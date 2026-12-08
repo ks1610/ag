@@ -61,3 +61,8 @@ frames_2026-11-23_23.23.11.pdf
 # ==========================================
 /src/fullrobotassem/scripts/mission_node.py
 /src/fullrobotassem/scripts/upper_body_pannel.py
+
+
+# QR code generation resources
+/model/qr.png
+/model/qrgenerator.py
