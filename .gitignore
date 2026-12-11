@@ -1,0 +1,69 @@
+src/fullrobotassem/export.log
+log/
+report/baocaotuan/
+cad/fullrobot/fulltempver.SLDASM
+cad/fullrobot/upperbody.SLDASM
+cad/linhkien/draft/
+cad/in3d/
+src/fullrobotassem/gen_inertial.py
+src/fullrobotassem/wheel_center.py
+.vscode/
+/CardboardBox.v1i.yolov8/
+/model/cardbox_train/
+/model/runs/
+/model/venv/
+venv/
+/program/device/steppermotor/
+# /report/Bao Cao Do An Tot Nghiep_Trinh Vinh Khanh.docx
+CardboardBox.v1i.yolov8.zip
+
+# ROS 2 / Colcon generated files
+build/
+install/
+log/
+
+# Python generated files
+__pycache__/
+hand_gesture_recognition/.venv
+*.py[cod]
+
+# Editor files
+.vscode/
+.idea/
+
+frames_2026-11-23_23.22.55.gv
+frames_2026-11-23_23.22.55.pdf
+frames_2026-11-23_23.23.11.gv
+frames_2026-11-23_23.23.11.pdf
+
+
+
+# ==========================================
+# Hardware testing programs
+# ==========================================
+/program/device/
+
+# ==========================================
+# Unused ROS 2 launch files
+# ==========================================
+/src/fullrobotassem/launch/auto_pick_real.launch.py
+/src/fullrobotassem/launch/display.launch
+/src/fullrobotassem/launch/display.launch.py
+/src/fullrobotassem/launch/gazebo.launch
+/src/fullrobotassem/launch/gazebo.launch.py
+/src/fullrobotassem/launch/mapping.launch.py
+/src/fullrobotassem/launch/mapping_all.launch.py
+/src/fullrobotassem/launch/nav2_auto.launch.py
+/src/fullrobotassem/launch/nav2_real.launch.py
+/src/fullrobotassem/launch/real_mapping.launch.py
+
+# ==========================================
+# Unused simulation scripts
+# ==========================================
+/src/fullrobotassem/scripts/mission_node.py
+/src/fullrobotassem/scripts/upper_body_pannel.py
+
+
+# QR code generation resources
+/model/qr.png
+/model/qrgenerator.py
