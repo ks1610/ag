@@ -1,4 +1,3 @@
-
 """Temporal gesture recognition using consecutive-frame comparison."""
 
 import math
