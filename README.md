@@ -2,8 +2,6 @@
 
 ## Layout
 
-Copy `scripts/` and `launch/` into `~/ag-interact/ag/`:
-
 ```text
 ag-interact/ag/
 ├── hand_gesture_recognition/
