@@ -1,14 +1,21 @@
 """
-UDP -> ROS 2 -> serial_bridge gesture servo controller.
+ROS 2 gesture -> servo bridge.
 
-Receives JSON UDP messages from gesture_socket_sender.py and publishes
-servo commands to /gripper/command. Does not modify serial_bridge.py.
+Subscribes to gesture_topic (default /gesture/recognized, std_msgs/String
+carrying JSON: {"gesture": "...", "handedness": "..."}), published by
+hand_gesture_recognition/main.py, and publishes servo commands
+("servo <channel> <degree>") to command_topic (default /gripper/command),
+which serial_bridge.py already subscribes to and forwards over UART.
+Does not modify serial_bridge.py.
 
-Run after sourcing ROS 2 and the workspace:
+Run directly after sourcing ROS 2 and the workspace:
     python3 scripts/gesture_servo_controller.py
+
+Or via the launch file (recommended; sets topics as launch args):
+    ros2 launch launch/gesture_control.launch.py
 """
 import json
-import socket
+import time
 from collections import deque
 
 import rclpy
@@ -16,8 +23,8 @@ from rclpy.node import Node
 from std_msgs.msg import String
 
 from servo_config import (
-    UDP_HOST,
-    UDP_PORT,
+    GESTURE_TOPIC,
+    COMMAND_TOPIC,
     GESTURE_CONFIDENCE_MIN,
     STARTUP_ANGLES,
     SERVO_SPEED_DEG_PER_SEC,
@@ -34,14 +41,24 @@ class GestureServoController(Node):
     def __init__(self):
         super().__init__("gesture_servo_controller")
 
+        # Declared so the launch file's gesture_topic/command_topic/
+        # wave_cycles launch args (see launch/gesture_control.launch.py)
+        # can override the servo_config.py defaults at runtime.
+        self.declare_parameter("gesture_topic", GESTURE_TOPIC)
+        self.declare_parameter("command_topic", COMMAND_TOPIC)
+        self.declare_parameter("wave_cycles", WAVE_CYCLES)
+
+        self.gesture_topic = self.get_parameter("gesture_topic").value
+        self.command_topic = self.get_parameter("command_topic").value
+        self.wave_cycles = int(self.get_parameter("wave_cycles").value)
+
         self.publisher = self.create_publisher(
-            String, "/gripper/command", 10
+            String, self.command_topic, 10
         )
 
-        self.udp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        self.udp.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        self.udp.bind((UDP_HOST, UDP_PORT))
-        self.udp.setblocking(False)
+        self.gesture_sub = self.create_subscription(
+            String, self.gesture_topic, self.gesture_callback, 10
+        )
 
         self.angles = dict(STARTUP_ANGLES)
         self.steps = deque()
@@ -49,7 +66,6 @@ class GestureServoController(Node):
         self.wait_until = 0.0
         self.current_step = None
 
-        self.create_timer(0.02, self.poll_udp)
         self.create_timer(0.02, self.run_sequence)
 
         self.get_logger().warn(
@@ -61,7 +77,8 @@ class GestureServoController(Node):
             "there is no physical angle feedback."
         )
         self.get_logger().info(
-            f"Listening UDP {UDP_HOST}:{UDP_PORT}; publishing to /gripper/command"
+            f"Subscribed to {self.gesture_topic}; "
+            f"publishing to {self.command_topic}"
         )
 
     def publish_servo(self, channel, degree):
@@ -73,19 +90,6 @@ class GestureServoController(Node):
     def move_duration(self, channel, degree):
         delta = abs(degree - self.angles[channel])
         return delta / SERVO_SPEED_DEG_PER_SEC + SERVO_SETTLE_SECONDS
-
-    def enqueue_move(self, channel, degree, label=None):
-        degree = int(degree)
-        if channel in (0, 3) and not self.is_interlock_safe():
-            self.get_logger().error(
-                f"INTERLOCK BLOCKED: cannot move S{channel}; "
-                f"estimated S1={self.angles[1]} S2={self.angles[2]}"
-            )
-            return False
-
-        duration = self.move_duration(channel, degree)
-        self.steps.append((channel, degree, duration, label))
-        return True
 
     def is_interlock_safe(self):
         # S1 must be strictly below 90; S2 strictly above 90.
@@ -104,7 +108,7 @@ class GestureServoController(Node):
         if gesture == "WAVE":
             self.enqueue_staging_for_s0_s3()
             self.steps.append(("move", 2, 180, None))
-            for _ in range(WAVE_CYCLES):
+            for _ in range(self.wave_cycles):
                 self.steps.append(("move", 3, WAVE_LOW_DEG, None))
                 self.steps.append(("dwell", WAVE_DWELL_SECONDS, None, None))
                 self.steps.append(("move", 3, WAVE_HIGH_DEG, None))
@@ -132,48 +136,46 @@ class GestureServoController(Node):
             f"Ignored unsupported gesture/hand: {gesture}/{handedness}"
         )
 
-    def poll_udp(self):
-        # Drain the socket; discard stale datagrams while a motion is active.
-        while True:
-            try:
-                raw, _ = self.udp.recvfrom(4096)
-            except BlockingIOError:
-                break
-            except OSError as exc:
-                self.get_logger().error(f"UDP receive error: {exc}")
-                break
+    def gesture_callback(self, msg):
+        try:
+            data = json.loads(msg.data)
+            gesture = str(data.get("gesture", "")).upper()
+            handedness = str(data.get("handedness", "Unknown"))
+            # confidence is optional: hand_gesture_recognition/main.py only
+            # publishes confirmed gestures, so a missing field defaults to
+            # "trust the publisher" rather than rejecting the message.
+            confidence = float(data.get("confidence", 1.0))
+        except (json.JSONDecodeError, TypeError, ValueError) as exc:
+            self.get_logger().warn(f"Invalid gesture payload: {exc}")
+            return
 
-            try:
-                data = json.loads(raw.decode("utf-8"))
-                gesture = str(data.get("gesture", "")).upper()
-                handedness = str(data.get("handedness", "Unknown"))
-                confidence = float(data.get("confidence", 0.0))
-            except (UnicodeDecodeError, json.JSONDecodeError, TypeError, ValueError) as exc:
-                self.get_logger().warn(f"Invalid UDP payload: {exc}")
-                continue
+        self.get_logger().info(
+            f"RX gesture={gesture}, hand={handedness}, confidence={confidence:.2f}"
+        )
 
-            self.get_logger().info(
-                f"RX gesture={gesture}, hand={handedness}, confidence={confidence:.2f}"
+        if confidence < GESTURE_CONFIDENCE_MIN:
+            self.get_logger().warn("Gesture rejected: confidence too low")
+            return
+
+        if self.busy or self.steps:
+            self.get_logger().warn("Controller busy; gesture ignored")
+            return
+
+        if gesture not in ("WAVE", "THUMBS_UP"):
+            self.get_logger().info(f"Gesture {gesture} is not mapped to servo")
+            return
+
+        if gesture == "THUMBS_UP" and handedness not in ("Left", "Right"):
+            self.get_logger().warn(
+                f"THUMBS_UP requires handedness Left or Right, got {handedness!r}"
             )
+            return
 
-            if confidence < GESTURE_CONFIDENCE_MIN:
-                self.get_logger().warn("Gesture rejected: confidence too low")
-                continue
-
-            if self.busy or self.steps:
-                self.get_logger().warn("Controller busy; gesture ignored")
-                continue
-
-            if gesture not in ("WAVE", "THUMBS_UP"):
-                self.get_logger().info(f"Gesture {gesture} is not mapped to servo")
-                continue
-
-            self.enqueue_gesture(gesture, handedness)
-            if self.steps:
-                self.busy = True
+        self.enqueue_gesture(gesture, handedness)
+        if self.steps:
+            self.busy = True
 
     def run_sequence(self):
-        import time
         now = time.monotonic()
 
         if self.current_step is not None:
@@ -216,12 +218,6 @@ class GestureServoController(Node):
             duration = float(step[1])
             self.current_step = ("dwell",)
             self.wait_until = now + duration
-
-    def destroy_node(self):
-        try:
-            self.udp.close()
-        finally:
-            super().destroy_node()
 
 
 def main(args=None):

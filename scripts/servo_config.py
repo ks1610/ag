@@ -1,7 +1,12 @@
 """Servo motion configuration for gesture_servo_controller.py."""
 
-UDP_HOST = "127.0.0.1"
-UDP_PORT = 5005
+# ROS 2 bridge: hand_gesture_recognition/main.py -> gesture_servo_controller.py
+# -> serial_bridge.py. These defaults match launch/gesture_control.launch.py
+# and can be overridden there via the gesture_topic/command_topic launch args,
+# or on the command line with --ros-args -p gesture_topic:=... etc.
+# Must match GESTURE_TOPIC in hand_gesture_recognition/config.py.
+GESTURE_TOPIC = "/gesture/recognized"
+COMMAND_TOPIC = "/gripper/command"
 
 GESTURE_CONFIDENCE_MIN = 0.80
 
