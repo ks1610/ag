@@ -7,13 +7,17 @@ Copy `scripts/` and `launch/` into `~/ag-interact/ag/`:
 ```text
 ag-interact/ag/
 ├── hand_gesture_recognition/
-├── program/
+│   ├── config.py          
+│   ├── main.py            
+│   ├── gesture_classifier.py
+│   ├── hand_detector.py
+│   └── motion_analyzer.py
 ├── scripts/
-│   ├── servo_config.py
-│   └── gesture_servo_controller.py
+│   ├── gesture_servo_controller.py   
+│   └── servo_config.py                
 ├── launch/
-│   └── gesture_control.launch.py
-└── serial_bridge.py
+│   └── gesture_control.launch.py      
+└── serial_bridge.py                   
 ```
 
 No files in `~/ag` are modified. `~/ag` is sourced only to reuse its ROS 2 environment.
