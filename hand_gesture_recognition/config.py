@@ -1,4 +1,3 @@
-
 # Camera
 CAMERA_INDEX = 0
 FRAME_WIDTH = 1280
@@ -40,3 +39,8 @@ COME_HERE_MAX_CYCLE_GAP = 1.2
 # Display
 WINDOW_NAME = "Hand Gesture Recognition"
 SHOW_LANDMARKS = True
+
+# ROS 2 bridge to scripts/gesture_servo_controller.py
+# Must match GESTURE_TOPIC in scripts/servo_config.py
+GESTURE_TOPIC = "/gesture/recognized"
+PUBLISH_GESTURES = {"WAVE", "THUMBS_UP"}
