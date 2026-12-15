@@ -1,10 +1,10 @@
-"""Main webcam application for five hand gestures."""
+"""Main webcam application for hand gesture recognition and ROS 2 publishing."""
 
 import json
 import time
 import cv2
-
 import rclpy
+
 from rclpy.node import Node
 from std_msgs.msg import String
 
@@ -15,7 +15,6 @@ from config import (
     WINDOW_NAME,
     SHOW_LANDMARKS,
     GESTURE_TOPIC,
-    PUBLISH_GESTURES,
 )
 
 from hand_detector import HandDetector
@@ -23,56 +22,189 @@ from gesture_classifier import GestureClassifier
 from motion_analyzer import MotionAnalyzer
 
 
-# Thời gian giữ nhãn cử chỉ động trên màn hình
+# Giữ nhãn WAVE trên màn hình để tránh nhấp nháy.
 DYNAMIC_LABEL_HOLD = 0.5
 
 
 class GesturePublisher(Node):
-    """Thin ROS 2 node: publishes only confirmed WAVE/THUMBS_UP events.
-
-    This is the hand_gesture_recognition side of the bridge to
-    scripts/gesture_servo_controller.py, which subscribes to this same
-    topic and turns it into servo commands on /gripper/command for
-    serial_bridge.py.
     """
+    Publish FIST state transitions and WAVE events.
+
+    FIST_START:
+        Được gửi một lần khi nhận diện FIST.
+
+    FIST_END:
+        Được gửi khi FIST không còn xuất hiện liên tục đủ thời gian debounce.
+
+    WAVE:
+        Được gửi một lần cho mỗi lần nhận diện WAVE.
+    """
+
+    FIST_CONFIDENCE_MIN = 0.80
+    FIST_RELEASE_DELAY = 0.35
 
     def __init__(self, topic=GESTURE_TOPIC):
         super().__init__("hand_gesture_publisher")
-        self.publisher = self.create_publisher(String, topic, 10)
-        self.get_logger().info(f"Publishing confirmed gestures to {topic}")
 
-    def publish_gesture(self, gesture, handedness):
-        msg = String()
-        msg.data = json.dumps(
-            {"gesture": gesture, "handedness": handedness or "Unknown"}
+        self.publisher = self.create_publisher(
+            String,
+            topic,
+            10,
         )
+
+        self.active_fist_hand = None
+        self.fist_lost_since = None
+
+        self.wave_active = False
+
+        self.get_logger().info(
+            f"Publishing FIST/WAVE events to {topic}"
+        )
+
+    def publish_event(
+        self,
+        event,
+        gesture,
+        handedness,
+        confidence,
+    ):
+        msg = String()
+
+        msg.data = json.dumps({
+            "event": event,
+            "gesture": gesture,
+            "handedness": handedness or "Unknown",
+            "confidence": float(confidence),
+        })
+
         self.publisher.publish(msg)
-        self.get_logger().info(f"Published: {msg.data}")
+
+        self.get_logger().info(
+            f"Published: {msg.data}"
+        )
+
+    def update(
+        self,
+        label,
+        handedness,
+        confidence,
+        timestamp,
+    ):
+        """Gọi một lần sau khi xử lý mỗi frame."""
+
+        # -------------------------------------------------
+        # FIST START
+        # -------------------------------------------------
+
+        if (
+            label == "FIST"
+            and confidence >= self.FIST_CONFIDENCE_MIN
+        ):
+            self.fist_lost_since = None
+
+            if self.active_fist_hand is None:
+
+                self.active_fist_hand = (
+                    handedness or "Unknown"
+                )
+
+                self.publish_event(
+                    event="FIST_START",
+                    gesture="FIST",
+                    handedness=self.active_fist_hand,
+                    confidence=confidence,
+                )
+
+        # -------------------------------------------------
+        # FIST END
+        # -------------------------------------------------
+
+        elif self.active_fist_hand is not None:
+
+            if self.fist_lost_since is None:
+
+                self.fist_lost_since = timestamp
+
+            elif (
+                timestamp - self.fist_lost_since
+                >= self.FIST_RELEASE_DELAY
+            ):
+
+                hand = self.active_fist_hand
+
+                self.publish_event(
+                    event="FIST_END",
+                    gesture="FIST",
+                    handedness=hand,
+                    confidence=1.0,
+                )
+
+                self.active_fist_hand = None
+                self.fist_lost_since = None
+
+        # -------------------------------------------------
+        # WAVE
+        # -------------------------------------------------
+
+        if label == "WAVE":
+
+            if not self.wave_active:
+
+                self.publish_event(
+                    event="WAVE",
+                    gesture="WAVE",
+                    handedness=handedness,
+                    confidence=confidence,
+                )
+
+            self.wave_active = True
+
+        else:
+            self.wave_active = False
+
+    def release_on_shutdown(self):
+        """Yêu cầu controller đưa tay về START khi tắt camera."""
+
+        if self.active_fist_hand is not None:
+
+            self.publish_event(
+                event="FIST_END",
+                gesture="FIST",
+                handedness=self.active_fist_hand,
+                confidence=1.0,
+            )
+
+            self.active_fist_hand = None
 
 
 def open_camera(camera_index):
-    """Mở webcam, ưu tiên DirectShow trên Windows."""
+    """Mở webcam."""
 
-    camera = cv2.VideoCapture(camera_index, cv2.CAP_DSHOW)
+    camera = cv2.VideoCapture(camera_index)
 
     if not camera.isOpened():
         camera.release()
-        camera = cv2.VideoCapture(camera_index)
 
-    if not camera.isOpened():
         raise RuntimeError(
             f"Không thể mở camera index {camera_index}. "
-            "Hãy kiểm tra CAMERA_INDEX trong config.py."
+            "Kiểm tra CAMERA_INDEX trong config.py."
         )
 
-    camera.set(cv2.CAP_PROP_FRAME_WIDTH, FRAME_WIDTH)
-    camera.set(cv2.CAP_PROP_FRAME_HEIGHT, FRAME_HEIGHT)
+    camera.set(
+        cv2.CAP_PROP_FRAME_WIDTH,
+        FRAME_WIDTH,
+    )
+
+    camera.set(
+        cv2.CAP_PROP_FRAME_HEIGHT,
+        FRAME_HEIGHT,
+    )
 
     return camera
 
 
 def draw_information(frame, label, confidence, fps):
-    """Hiển thị thông tin nhận diện lên webcam."""
+    """Hiển thị thông tin nhận diện."""
 
     cv2.rectangle(
         frame,
@@ -115,45 +247,52 @@ def draw_information(frame, label, confidence, fps):
 
 def main():
 
-    camera = open_camera(CAMERA_INDEX)
-
-    detector = HandDetector()
-    classifier = GestureClassifier()
-    motion = MotionAnalyzer()
-
-    rclpy.init()
-    gesture_node = GesturePublisher()
-
-    previous_time = time.perf_counter()
-
-    # Lưu nhãn động gần nhất để tránh nhấp nháy.
-    last_dynamic_label = None
-    last_dynamic_time = 0.0
-
-    # Nhãn cử chỉ đã publish gần nhất, dùng để chỉ publish khi
-    # chuyển trạng thái (transition) thay vì mỗi frame.
-    last_published_gesture = None
-
-    print("=" * 50)
-    print("HAND GESTURE RECOGNITION")
-    print("=" * 50)
-    print("Gestures:")
-    print("  FIST       : Nam tay")
-    print("  THUMBS_UP  : Ngon cai huong len")
-    print("  OPEN_PALM  : Xoe ban tay")
-    print("  WAVE       : Vay tay chao")
-    print("  COME_HERE  : Vay goi robot")
-    print("-" * 50)
-    print("Nhan Q hoac ESC de thoat.")
-    print("=" * 50)
+    camera = None
+    detector = None
+    gesture_node = None
 
     try:
 
-        while True:
+        # -------------------------------------------------
+        # 1. Khởi tạo camera và các module nhận diện
+        # -------------------------------------------------
 
-            # -------------------------------------------------
-            # 1. Đọc frame từ webcam
-            # -------------------------------------------------
+        camera = open_camera(CAMERA_INDEX)
+
+        detector = HandDetector()
+        classifier = GestureClassifier()
+        motion = MotionAnalyzer()
+
+        # -------------------------------------------------
+        # 2. Khởi tạo ROS 2
+        # -------------------------------------------------
+
+        rclpy.init()
+
+        gesture_node = GesturePublisher()
+
+        previous_time = time.perf_counter()
+
+        last_dynamic_label = None
+        last_dynamic_time = 0.0
+
+        print("=" * 50)
+        print("HAND GESTURE RECOGNITION")
+        print("=" * 50)
+        print("Gestures:")
+        print("  FIST       : Nam tay - dieu khien servo")
+        print("  WAVE       : Vay tay - dieu khien servo")
+        print("  COME_HERE  : Danh dau cho dieu khien banh xe sau nay")
+        print("  OPEN_PALM  : Xoe ban tay")
+        print("-" * 50)
+        print("Nhan Q hoac ESC de thoat.")
+        print("=" * 50)
+
+        # -------------------------------------------------
+        # 3. Main camera loop
+        # -------------------------------------------------
+
+        while rclpy.ok():
 
             success, frame = camera.read()
 
@@ -161,14 +300,13 @@ def main():
                 print("Khong doc duoc frame tu camera.")
                 break
 
-            # Lật ảnh để thao tác tự nhiên như soi gương.
+            # Lật ảnh để thao tác như soi gương.
             frame = cv2.flip(frame, 1)
 
-            # Timestamp dùng chung cho xử lý frame hiện tại.
             timestamp = time.monotonic()
 
             # -------------------------------------------------
-            # 2. Phát hiện bàn tay và 21 landmark
+            # 4. Hand detection
             # -------------------------------------------------
 
             points, handedness, frame = detector.detect(
@@ -182,7 +320,7 @@ def main():
             if points is not None:
 
                 # -------------------------------------------------
-                # 3. Nhận diện tư thế bàn tay tĩnh
+                # 5. Static gesture classification
                 # -------------------------------------------------
 
                 result = classifier.classify(
@@ -197,7 +335,7 @@ def main():
                 label = static_label
 
                 # -------------------------------------------------
-                # 4. Phân tích chuyển động giữa các frame
+                # 6. Dynamic gesture recognition
                 # -------------------------------------------------
 
                 dynamic_label = motion.update(
@@ -207,10 +345,6 @@ def main():
                     frame_width=frame.shape[1],
                     timestamp=timestamp,
                 )
-
-                # -------------------------------------------------
-                # 5. Ưu tiên kết quả nhận diện chuyển động
-                # -------------------------------------------------
 
                 if dynamic_label is not None:
 
@@ -236,43 +370,46 @@ def main():
 
             else:
 
-                # Không phát hiện bàn tay: xóa lịch sử chuyển động.
+                # Không có bàn tay.
                 motion.reset()
 
                 last_dynamic_label = None
                 last_dynamic_time = 0.0
-                last_published_gesture = None
 
             # -------------------------------------------------
-            # 6. Publish cử chỉ đã xác nhận lên ROS 2
+            # 7. Publish gesture events
             # -------------------------------------------------
-            # Chỉ publish khi chuyển vào WAVE/THUMBS_UP (transition),
-            # không publish lặp lại mỗi frame trong khi giữ cử chỉ.
 
-            if label in PUBLISH_GESTURES:
+            gesture_node.update(
+                label=label,
+                handedness=handedness,
+                confidence=confidence,
+                timestamp=timestamp,
+            )
 
-                if label != last_published_gesture:
-                    gesture_node.publish_gesture(label, handedness)
-                    last_published_gesture = label
-
-            else:
-
-                last_published_gesture = None
-
-            rclpy.spin_once(gesture_node, timeout_sec=0.0)
+            # Xử lý ROS callback mà không tạo executor riêng.
+            rclpy.spin_once(
+                gesture_node,
+                timeout_sec=0.0,
+            )
 
             # -------------------------------------------------
-            # 7. Tính FPS
+            # 8. FPS
             # -------------------------------------------------
 
             current_time = time.perf_counter()
+
             delta_time = current_time - previous_time
             previous_time = current_time
 
-            fps = 1.0 / delta_time if delta_time > 0 else 0.0
+            fps = (
+                1.0 / delta_time
+                if delta_time > 0
+                else 0.0
+            )
 
             # -------------------------------------------------
-            # 8. Hiển thị kết quả
+            # 9. Display
             # -------------------------------------------------
 
             draw_information(
@@ -282,11 +419,10 @@ def main():
                 fps,
             )
 
-            cv2.imshow(WINDOW_NAME, frame)
-
-            # -------------------------------------------------
-            # 9. Thoát chương trình
-            # -------------------------------------------------
+            cv2.imshow(
+                WINDOW_NAME,
+                frame,
+            )
 
             key = cv2.waitKey(1) & 0xFF
 
@@ -299,12 +435,34 @@ def main():
 
     finally:
 
-        camera.release()
-        detector.close()
+        # -------------------------------------------------
+        # 10. Cleanup
+        # -------------------------------------------------
+
+        if gesture_node is not None:
+
+            gesture_node.release_on_shutdown()
+
+            # Cho ROS gửi sự kiện FIST_END trước khi hủy node.
+            if rclpy.ok():
+                rclpy.spin_once(
+                    gesture_node,
+                    timeout_sec=0.1,
+                )
+
+        if camera is not None:
+            camera.release()
+
+        if detector is not None:
+            detector.close()
+
         cv2.destroyAllWindows()
 
-        gesture_node.destroy_node()
-        rclpy.shutdown()
+        if gesture_node is not None:
+            gesture_node.destroy_node()
+
+        if rclpy.ok():
+            rclpy.shutdown()
 
         print("Da dong camera va ket thuc chuong trinh.")
 
