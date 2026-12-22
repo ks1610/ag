@@ -1,5 +1,9 @@
 # Robot hình người di chuyển bằng bánh xe cho nhiệm vụ vận chuyển hàng hóa
 
+```
+https://drive.google.com/drive/folders/10CUM6o6YueK0pD8v-tGPMzv80RCb-_vK?usp=sharing
+```
+
 # Chương 1
 Đề tài xuất phát từ quá trình thực tập tại Tổng Công ty Sản xuất Thiết bị Viettel (VMC). Tại dây chuyền SMT, sau mỗi chu kỳ sản xuất, công nhân phải liên tục mang các khay magazine từ cuối chuyền quay về đầu chuyền. Công việc này lặp lại thường xuyên, tốn nhân lực và thời gian.
 Từ bài toán đó, em đặt mục tiêu xây dựng một mô hình robot tự hành kết hợp tay gắp có khả năng di chuyển, nhận diện, gắp và vận chuyển hàng hóa — trong phạm vi thử nghiệm được mô hình hóa bằng thùng carton tiêu chuẩn — đi qua 3 bước: thiết kế chế tạo, mô phỏng trên ROS 2, và triển khai thực nghiệm trên phần cứng thật.
